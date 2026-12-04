@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detector de Infracciones de Tránsito - CNN</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; background: #0f172a; color: #f8fafc;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .card {
+      width: 100%; max-width: 620px; background: #1e293b; border-radius: 16px;
+      padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); border: 1px solid #334155;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    p.sub { margin: 0 0 20px; color: #94a3b8; font-size: 0.95rem; }
+    .dropzone {
+      display: block; width: 100%;
+      border: 2px dashed #475569; border-radius: 12px; padding: 28px; text-align: center;
+      cursor: pointer; transition: 0.2s; background: #0f172a;
+    }
+    .dropzone:hover { border-color: #38bdf8; }
+    input[type="file"] { display: none; }
+    #preview {
+      max-width: 100%; max-height: 280px; border-radius: 10px; margin-top: 16px; display: none;
+    }
+    button {
+      width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 10px;
+      background: #0284c7; color: white; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .result {
+      margin-top: 22px; padding: 16px; border-radius: 12px; display: none;
+      background: #0f172a; border: 1px solid #334155;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700; margin-bottom: 8px;
+    }
+    .badge.danger { background: #991b1b; color: #fecaca; }
+    .badge.ok { background: #166534; color: #bbf7d0; }
+    .prob-row { margin-top: 10px; font-size: 0.9rem; }
+    .bar-bg { background: #334155; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { background: #38bdf8; height: 100%; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Detector de Infracciones (CNN)</h1>
+    <p class="sub">Sube una imagen de tráfico para clasificarla en Stop, Semáforo en Rojo, Paso Peatonal o Normal.</p>
+
+    <label class="dropzone" for="fileInput">
+      <div>Haz clic aquí para seleccionar una imagen (.jpg, .png)</div>
+      <input id="fileInput" type="file" accept="image/*" />
+      <img id="preview" alt="Vista previa" />
+    </label>
+
+    <button id="analyzeBtn" disabled>Analizar Imagen</button>
+
+    <div id="result" class="result">
+      <span id="badge" class="badge"></span>
+      <h2 id="predLabel" style="margin: 4px 0 12px; font-size: 1.25rem;"></h2>
+      <div id="probs"></div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const preview = document.getElementById("preview");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const resultDiv = document.getElementById("result");
+    const badge = document.getElementById("badge");
+    const predLabel = document.getElementById("predLabel");
+    const probsDiv = document.getElementById("probs");
+
+    let selectedFile = null;
+
+    fileInput.addEventListener("change", (e) => {
+      selectedFile = e.target.files[0];
+      if (!selectedFile) return;
+      preview.src = URL.createObjectURL(selectedFile);
+      preview.style.display = "inline-block";
+      analyzeBtn.disabled = false;
+      resultDiv.style.display = "none";
+    });
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Analizando...";
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+
+      try {
+        const res = await fetch("/predict", { method: "POST", body: formData });
+        const data = await res.json();
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+
+        badge.textContent = data.is_violation ? "INFRACCIÓN DETECTADA" : "SIN INFRACCIÓN";
+        badge.className = "badge " + (data.is_violation ? "danger" : "ok");
+        predLabel.textContent = `${data.label} (${data.confidence}%)`;
+
+        probsDiv.innerHTML = "";
+        for (const [name, pct] of Object.entries(data.probabilities)) {
+          probsDiv.innerHTML += `
+            <div class="prob-row">
+              <div style="display:flex; justify-content:space-between;">
+                <span>${name}</span><span>${pct}%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        }
+        resultDiv.style.display = "block";
+      } catch (err) {
+        alert("Error al conectar con el servidor.");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analizar Imagen";
+      }
+    });
+  </script>
+</body>
+</html>

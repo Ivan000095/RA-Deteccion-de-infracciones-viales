@@ -1,0 +1,11 @@
+# Datos e imágenes
+data/
+models/*.png
+models/*.h5
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
