@@ -1,6 +1,6 @@
 # Detector de Infracciones de Tránsito con CNN (RA-CV)
 
-## 3.1 Descripción de la problemática y de la aplicación
+## Descripción de la problemática y de la aplicación
 
 Las infracciones de tránsito en zonas urbanas —como pasarse la luz roja del semáforo, ignorar señales de alto (Stop) o invadir pasos peatonales— representan un riesgo constante para peatones y conductores. La supervisión manual mediante cámaras o agentes resulta costosa y propensa a errores humanos.
 
@@ -14,7 +14,7 @@ El usuario puede subir una imagen desde el navegador y obtener al instante el di
 
 ---
 
-## 3.2 Herramientas, librerías y Frameworks empleados
+## Herramientas, librerías y Frameworks empleados
 
 | Herramienta / Librería | Versión | Uso en el proyecto |
 | :--- | :--- | :--- |
@@ -29,7 +29,7 @@ El usuario puede subir una imagen desde el navegador y obtener al instante el di
 
 ---
 
-## 3.3 Descripción del modelo CNN
+## Descripción del modelo CNN
 
 ### Cantidad de datos de entrenamiento, validación y pruebas
 Las imágenes fueron preprocesadas a formato RGB de `224x224` píxeles y divididas en tres conjuntos independientes:
