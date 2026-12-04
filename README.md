@@ -39,7 +39,20 @@ Las imágenes fueron preprocesadas a formato RGB de `224x224` píxeles y dividid
 
 ### Diseño de la CNN (Diagrama de capas)
 
-![Diagrama de la CNN](docs/diagrama_cnn.png)
+```mermaid
+flowchart LR
+    A["Input<br/>224x224x3<br/>(150,528)"] --> B["Conv2D 32 + BN<br/>3x3, ReLU<br/>224x224x32"]
+    B --> C["MaxPool<br/>2x2, stride 2<br/>112x112x32"]
+    C --> D["Conv2D 64 + BN<br/>3x3, ReLU<br/>112x112x64"]
+    D --> E["MaxPool<br/>2x2, stride 2<br/>56x56x64"]
+    E --> F["Conv2D 128 + BN<br/>3x3, ReLU<br/>56x56x128"]
+    F --> G["MaxPool<br/>2x2, stride 2<br/>28x28x128"]
+    G --> H["Conv2D 256 + BN<br/>3x3, ReLU<br/>28x28x256"]
+    H --> I["MaxPool<br/>2x2, stride 2<br/>14x14x256"]
+    I --> J["GlobalAvgPool<br/>256 neuronas"]
+    J --> K["Dense 128<br/>ReLU + Dropout"]
+    K --> L["Softmax<br/>4 Clases"]
+```
 
 La arquitectura secuencial (`traffic_violation_cnn`) recibe imágenes RGB de `224 x 224 x 3` (**150,528 valores de entrada** correspondientes a los píxeles en los 3 canales de color) y está compuesta por:
 
