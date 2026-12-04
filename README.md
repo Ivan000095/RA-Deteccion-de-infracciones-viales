@@ -39,18 +39,7 @@ Las imágenes fueron preprocesadas a formato RGB de `224x224` píxeles y dividid
 
 ### Diseño de la CNN (Diagrama de capas)
 
-```text
-  Imagen         Conv2D+BN      MaxPool       Conv2D+BN      MaxPool       Conv2D+BN      MaxPool       Conv2D+BN      MaxPool      GlobalAvgPool    Dense (128)     Salida (4)
-                 32 filtros     2x2, s=2      64 filtros     2x2, s=2      128 filtros    2x2, s=2      256 filtros    2x2, s=2
-  +-------+      +-------+                    +------+                     +-----+                      +----+
-  |       |      |       |+     +------+      |      |+      +-----+       |     |+       +----+        |    |+      +---+          (o)───┐         (o)─┐          (o) crosswalk
-  |  RGB  | ───> | ReLU  || ──> |      |+ ──> | ReLU || ───> |     |+ ───> |ReLU || ────> |    |+ ────> |ReLU|| ───> |   | ───┐     (o)───┼───────> (o)─┼────────> (o) normal
-  |       |      |  3x3  ||     |      ||     | 3x3  ||      |     ||      | 3x3 ||       |    ||       |3x3 ||      |256| ───┼───> (o)───┼───────> (o)─┼────────> (o) red_light
-  +-------+      +-------+|     +------+|     +------+|      +-----+|      +-----+|       +----+|       +----+|      +---+ ───┘     (o)───┘         (o)─┘          (o) stop
-                  +-------+      +------+      +------+       +-----+       +-----+        +----+        +----+       ...            ...             ...
- 224x224x3       224x224x32     112x112x32    112x112x64     56x56x64      56x56x128      28x28x128     28x28x256    14x14x256       256           ReLU          Softmax
-(150,528)                                                                                                                                         Dropout(0.3)
-```
+![Diagrama de la CNN](docs/diagrama_cnn.png)
 
 La arquitectura secuencial (`traffic_violation_cnn`) recibe imágenes RGB de `224 x 224 x 3` (**150,528 valores de entrada** correspondientes a los píxeles en los 3 canales de color) y está compuesta por:
 
