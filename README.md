@@ -38,19 +38,24 @@ Las imágenes fueron preprocesadas a formato RGB de `224x224` píxeles y dividid
 - **Pruebas (`test`):** 510 imágenes no vistas durante el entrenamiento (`crosswalk_violation`: 258, `red_light_violation`: 120, `stop_violation`: 120, `normal`: 12).
 
 ### Diseño de la CNN (Diagrama de capas)
-La arquitectura secuencial (`traffic_violation_cnn`) consta de:
-```text
-Input (224x224x3)
-  └─> Data Augmentation (RandomFlip, RandomRotation, RandomZoom, RandomContrast)
-  └─> Rescaling (1/255)
-  └─> Conv2D (32 filtros, 3x3, ReLU) -> BatchNormalization -> MaxPooling2D (2x2)
-  └─> Conv2D (64 filtros, 3x3, ReLU) -> BatchNormalization -> MaxPooling2D (2x2)
-  └─> Conv2D (128 filtros, 3x3, ReLU) -> BatchNormalization -> MaxPooling2D (2x2)
-  └─> Conv2D (256 filtros, 3x3, ReLU) -> BatchNormalization -> MaxPooling2D (2x2)
-  └─> GlobalAveragePooling2D
-  └─> Dropout (0.4) -> Dense (128, ReLU) -> Dropout (0.3)
-  └─> Dense (4, Softmax) -> [crosswalk_violation, normal, red_light_violation, stop_violation]
-```
+
+![Diagrama de la CNN](docs/diagrama_cnn.png)
+
+La arquitectura secuencial (`traffic_violation_cnn`) recibe imágenes RGB de `224 x 224 x 3` (**150,528 valores de entrada** correspondientes a los píxeles en los 3 canales de color) y está compuesta por:
+
+1. **Preprocesamiento y Data Augmentation:**
+   - `RandomFlip("horizontal")`, `RandomRotation(0.08)`, `RandomZoom(0.1)` y `RandomContrast(0.1)`.
+   - `Rescaling(1/255)` para normalizar los píxeles al rango `[0, 1]`.
+2. **Bloques Convolucionales (Extracción de características):**
+   - **Bloque 1:** `Conv2D(32 filtros, kernel=3x3, stride=1, padding="same", activación="ReLU")` → `BatchNormalization` → `MaxPooling2D(pool=2x2, stride=2)` → salida `112 x 112 x 32`.
+   - **Bloque 2:** `Conv2D(64 filtros, kernel=3x3, stride=1, padding="same", activación="ReLU")` → `BatchNormalization` → `MaxPooling2D(pool=2x2, stride=2)` → salida `56 x 56 x 64`.
+   - **Bloque 3:** `Conv2D(128 filtros, kernel=3x3, stride=1, padding="same", activación="ReLU")` → `BatchNormalization` → `MaxPooling2D(pool=2x2, stride=2)` → salida `28 x 28 x 128`.
+   - **Bloque 4:** `Conv2D(256 filtros, kernel=3x3, stride=1, padding="same", activación="ReLU")` → `BatchNormalization` → `MaxPooling2D(pool=2x2, stride=2)` → salida `14 x 14 x 256`.
+3. **Clasificador (Capas Densas):**
+   - `GlobalAveragePooling2D`: reduce los mapas de `14 x 14 x 256` a un vector de **256 neuronas**.
+   - `Dropout(0.4)` para evitar sobreajuste.
+   - `Dense(128 neuronas, activación="ReLU")` → `Dropout(0.3)`.
+   - **Capa de salida:** `Dense(4 neuronas, activación="Softmax")` que entrega la probabilidad para cada clase (`crosswalk_violation`, `normal`, `red_light_violation`, `stop_violation`).
 
 ### Épocas de entrenamiento
 Se configuró un máximo de **25 épocas** con optimizador `Adam` (`lr=1e-3`) y función de pérdida `categorical_crossentropy`, utilizando `EarlyStopping` (paciencia de 5 épocas monitoreando `val_loss`) y `ReduceLROnPlateau` para detener el entrenamiento automáticamente en el punto óptimo de menor error sin sobreajuste.
