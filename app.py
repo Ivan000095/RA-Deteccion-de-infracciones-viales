@@ -11,6 +11,7 @@ app = Flask(__name__)
 MODEL_PATH = Path("models/traffic_cnn.keras")
 FALLBACK_MODEL_PATH = Path("models/best_cnn.keras")
 IMG_SIZE = (224, 224)
+CONFIDENCE_THRESHOLD = 65.0
 
 CLASS_NAMES = [
     "crosswalk_violation",
@@ -28,6 +29,24 @@ CLASS_LABELS_ES = {
 
 model_file = MODEL_PATH if MODEL_PATH.exists() else FALLBACK_MODEL_PATH
 model = tf.keras.models.load_model(model_file)
+mobilenet_model = tf.keras.applications.MobileNetV2(weights="imagenet")
+
+TRAFFIC_KEYWORDS = (
+    "traffic_light", "street_sign", "parking_meter", "crosswalk",
+    "car", "cab", "taxi", "van", "bus", "truck", "pickup", "jeep",
+    "limousine", "convertible", "racer", "ambulance", "fire_engine",
+    "motorcycle", "scooter", "moped", "bicycle", "tractor", "streetcar",
+)
+
+
+def is_traffic_scene(arr: np.ndarray) -> tuple[bool, list[str]]:
+    """Check via ImageNet MobileNetV2 top-5 if the image contains traffic elements."""
+    mn_input = tf.keras.applications.mobilenet_v2.preprocess_input(arr.copy())
+    mn_preds = mobilenet_model.predict(mn_input, verbose=0)
+    top5 = tf.keras.applications.mobilenet_v2.decode_predictions(mn_preds, top=5)[0]
+    labels = [label.lower() for _, label, _ in top5]
+    matched = any(kw in lbl for lbl in labels for kw in TRAFFIC_KEYWORDS)
+    return matched, [f"{label} ({score * 100:.1f}%)" for _, label, score in top5]
 
 
 @app.route("/")
@@ -47,6 +66,20 @@ def predict():
     try:
         img = Image.open(file.stream).convert("RGB").resize(IMG_SIZE, Image.Resampling.LANCZOS)
         arr = np.expand_dims(np.array(img, dtype=np.float32), axis=0)
+
+        traffic_ok, mn_top5 = is_traffic_scene(arr)
+        if not traffic_ok:
+            print(f"\n[PRE-FILTRO] {file.filename}", flush=True)
+            print(f"  -> No identificado (fuera de dominio: {', '.join(mn_top5)})", flush=True)
+            return jsonify({
+                "class": "unknown",
+                "label": "No se pudo identificar una escena de tráfico",
+                "confidence": 0.0,
+                "is_violation": False,
+                "is_unknown": True,
+                "probabilities": {lbl: 0.0 for lbl in CLASS_LABELS_ES.values()},
+            })
+
         preds = model.predict(arr, verbose=0)[0]
 
         top_idx = int(np.argmax(preds))
@@ -59,16 +92,27 @@ def predict():
 
         label_es = CLASS_LABELS_ES[top_class]
         confidence = round(float(preds[top_idx]) * 100, 2)
-        print(
-            f"[CNN] {file.filename} -> {label_es} ({confidence}%) | {probabilities}",
-            flush=True,
-        )
+        is_unknown = confidence < CONFIDENCE_THRESHOLD
+
+        if is_unknown:
+            top_class = "unknown"
+            label_es = "No se pudo identificar una escena de tráfico"
+
+        print(f"\n[CNN] {file.filename}", flush=True)
+        if is_unknown:
+            print(f"  -> No identificado (máx {confidence:.2f}% < {CONFIDENCE_THRESHOLD:.0f}%)", flush=True)
+        else:
+            print(f"  -> {label_es} ({confidence:.2f}%)", flush=True)
+        for cls in CLASS_NAMES:
+            lbl = CLASS_LABELS_ES[cls]
+            print(f"     - {lbl:<32} {probabilities[lbl]:6.2f}%", flush=True)
 
         return jsonify({
             "class": top_class,
             "label": label_es,
             "confidence": confidence,
-            "is_violation": top_class != "normal",
+            "is_violation": (not is_unknown) and (top_class != "normal"),
+            "is_unknown": is_unknown,
             "probabilities": probabilities,
         })
     except Exception as exc:

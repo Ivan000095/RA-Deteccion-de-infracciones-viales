@@ -4,3 +4,4 @@ numpy>=1.26.0
 pillow>=10.0.0
 scikit-learn>=1.4.0
 flask>=3.0.0
+certifi>=2024.2.2

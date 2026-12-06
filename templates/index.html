@@ -41,6 +41,7 @@
     }
     .badge.danger { background: #991b1b; color: #fecaca; }
     .badge.ok { background: #166534; color: #bbf7d0; }
+    .badge.unknown { background: #92400e; color: #fde68a; }
     .prob-row { margin-top: 10px; font-size: 0.9rem; }
     .bar-bg { background: #334155; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 4px; }
     .bar-fill { background: #38bdf8; height: 100%; }
@@ -102,9 +103,15 @@
           return;
         }
 
-        badge.textContent = data.is_violation ? "INFRACCIÓN DETECTADA" : "SIN INFRACCIÓN";
-        badge.className = "badge " + (data.is_violation ? "danger" : "ok");
-        predLabel.textContent = `${data.label} (${data.confidence}%)`;
+        if (data.is_unknown) {
+          badge.textContent = "NO IDENTIFICADO";
+          badge.className = "badge unknown";
+          predLabel.textContent = data.label;
+        } else {
+          badge.textContent = data.is_violation ? "INFRACCIÓN DETECTADA" : "SIN INFRACCIÓN";
+          badge.className = "badge " + (data.is_violation ? "danger" : "ok");
+          predLabel.textContent = `${data.label} (${data.confidence}%)`;
+        }
 
         probsDiv.innerHTML = "";
         for (const [name, pct] of Object.entries(data.probabilities)) {
