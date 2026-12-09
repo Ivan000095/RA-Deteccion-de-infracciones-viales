@@ -11,7 +11,7 @@ app = Flask(__name__)
 MODEL_PATH = Path("models/traffic_cnn.keras")
 FALLBACK_MODEL_PATH = Path("models/best_cnn.keras")
 IMG_SIZE = (224, 224)
-CONFIDENCE_THRESHOLD = 65.0
+CONFIDENCE_THRESHOLD = 30.0
 
 CLASS_NAMES = [
     "crosswalk_violation",
@@ -29,6 +29,7 @@ CLASS_LABELS_ES = {
 
 model_file = MODEL_PATH if MODEL_PATH.exists() else FALLBACK_MODEL_PATH
 model = tf.keras.models.load_model(model_file)
+IMG_SIZE = (int(model.input_shape[1]), int(model.input_shape[2]))
 mobilenet_model = tf.keras.applications.MobileNetV2(weights="imagenet")
 
 TRAFFIC_KEYWORDS = (
@@ -39,9 +40,10 @@ TRAFFIC_KEYWORDS = (
 )
 
 
-def is_traffic_scene(arr: np.ndarray) -> tuple[bool, list[str]]:
+def is_traffic_scene(img: Image.Image) -> tuple[bool, list[str]]:
     """Check via ImageNet MobileNetV2 top-5 if the image contains traffic elements."""
-    mn_input = tf.keras.applications.mobilenet_v2.preprocess_input(arr.copy())
+    mn_arr = np.expand_dims(np.array(img.resize((224, 224), Image.Resampling.LANCZOS), dtype=np.float32), axis=0)
+    mn_input = tf.keras.applications.mobilenet_v2.preprocess_input(mn_arr)
     mn_preds = mobilenet_model.predict(mn_input, verbose=0)
     top5 = tf.keras.applications.mobilenet_v2.decode_predictions(mn_preds, top=5)[0]
     labels = [label.lower() for _, label, _ in top5]
@@ -64,10 +66,11 @@ def predict():
         return jsonify({"error": "Archivo vacío."}), 400
 
     try:
-        img = Image.open(file.stream).convert("RGB").resize(IMG_SIZE, Image.Resampling.LANCZOS)
+        raw_img = Image.open(file.stream).convert("RGB")
+        img = raw_img.resize(IMG_SIZE, Image.Resampling.LANCZOS)
         arr = np.expand_dims(np.array(img, dtype=np.float32), axis=0)
 
-        traffic_ok, mn_top5 = is_traffic_scene(arr)
+        traffic_ok, mn_top5 = is_traffic_scene(raw_img)
         if not traffic_ok:
             print(f"\n[PRE-FILTRO] {file.filename}", flush=True)
             print(f"  -> No identificado (fuera de dominio: {', '.join(mn_top5)})", flush=True)

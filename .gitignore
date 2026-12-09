@@ -1,7 +1,12 @@
 # Datos e imágenes
 data/
+archive/
 models/*.png
 models/*.h5
+models/*.keras
+!models/traffic_cnn.keras
+!models/traffic_cnn_effv2_11of15.keras
+!models/traffic_cnn_event_v7_redweight.keras
 
 # Python / Jupyter
 __pycache__/
