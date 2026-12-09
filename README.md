@@ -38,6 +38,12 @@ Las imágenes de `test` no se usan para actualizar los pesos. La evaluación adi
 
 ### Diseño y creación de la CNN
 
+El diagrama detallado de la CNN base se restauró como referencia principal de las capas convolucionales: cuatro bloques `Conv2D + BatchNormalization + MaxPooling`, seguidos de `GlobalAveragePooling`, capa densa y salida Softmax de cuatro clases.
+
+![Diagrama detallado de la CNN base](docs/diagrama_cnn_detallado.png)
+
+El modelo exportado que utiliza actualmente la aplicación es un ensamble de dos ramas preentrenadas. Su estructura completa está representada por separado en el siguiente diagrama.
+
 El modelo final combina dos ramas convolucionales preentrenadas en ImageNet: EfficientNetV2B2 procesa la imagen a `260 × 260` y MobileNetV2 la procesa a `224 × 224`. Cada rama produce cuatro probabilidades; una capa de promedio genera la predicción final. El diagrama de capas está en [docs/diagrama_cnn.png](docs/diagrama_cnn.png).
 
 El notebook principal, [train_cnn.ipynb](train_cnn.ipynb), carga las particiones, crea las dos ramas, aplica aumento de datos, entrena con pesos por clase y detiene cada fase si la pérdida de validación deja de mejorar. Se usan hasta 8 épocas para entrenar cada cabeza y hasta 8 épocas de ajuste fino, con EarlyStopping.
