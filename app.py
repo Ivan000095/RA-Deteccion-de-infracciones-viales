@@ -9,7 +9,6 @@ import tensorflow as tf
 app = Flask(__name__)
 
 MODEL_PATH = Path("models/traffic_cnn.keras")
-FALLBACK_MODEL_PATH = Path("models/best_cnn.keras")
 IMG_SIZE = (224, 224)
 CONFIDENCE_THRESHOLD = 30.0
 
@@ -27,8 +26,7 @@ CLASS_LABELS_ES = {
     "stop_violation": "Saltarse la señal de Stop",
 }
 
-model_file = MODEL_PATH if MODEL_PATH.exists() else FALLBACK_MODEL_PATH
-model = tf.keras.models.load_model(model_file)
+model = tf.keras.models.load_model(MODEL_PATH)
 IMG_SIZE = (int(model.input_shape[1]), int(model.input_shape[2]))
 mobilenet_model = tf.keras.applications.MobileNetV2(weights="imagenet")
 

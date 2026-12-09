@@ -1,73 +1,87 @@
-# Detector de infracciones viales
+# Detector de infracciones viales con CNN
 
-Aplicación web Flask que clasifica imágenes de tráfico con TensorFlow/Keras:
+## 3.1 Descripción de la problemática y de la aplicación
 
-| Clase | Descripción |
-| --- | --- |
-| `crosswalk_violation` | Vehículo que invade un paso peatonal |
-| `normal` | Tráfico sin infracción visible |
-| `red_light_violation` | Infracción de semáforo rojo |
-| `stop_violation` | Infracción de señal de alto |
+El proyecto identifica infracciones de tránsito en imágenes urbanas. Se consideran cuatro clases: invasión del paso peatonal, avance con semáforo rojo, no respetar una señal de alto y tráfico normal.
 
-## Modelo
+La aplicación web está desarrollada con Flask. El usuario carga una imagen desde el navegador; la aplicación la procesa, ejecuta el modelo TensorFlow/Keras y muestra la clase predicha, su confianza y las probabilidades de las cuatro clases.
 
-La aplicación carga el ensamble autocontenido [models/traffic_cnn.keras](models/traffic_cnn.keras). Recibe imágenes RGB de `260 × 260` y promedia las probabilidades de dos ramas: EfficientNetV2B2 y MobileNetV2. La rama MobileNetV2 redimensiona la entrada a `224 × 224`. El clasificador presenta la predicción cuando su confianza supera el umbral configurado en `app.py`.
+## 3.2 Herramientas, librerías y frameworks empleados
 
-Las 12 imágenes externas de calibración quedaron clasificadas correctamente (`12/12`). Se utilizaron para calibrar el modelo, así que ese resultado no representa una prueba independiente. Para evaluar generalización usa imágenes de otras fuentes que no se hayan usado en entrenamiento ni calibración.
+Las versiones indicadas son las especificadas en `requirements.txt` (mínimos requeridos).
 
-## Datos de entrenamiento
+| Herramienta | Versión | Uso |
+| --- | --- | --- |
+| Python | 3.11 o posterior | Lenguaje del entrenamiento y la aplicación |
+| TensorFlow / Keras | `>=2.15.0` | Construcción, entrenamiento, evaluación, exportación y carga del modelo |
+| Jupyter | `>=1.0.0` | Notebook principal de entrenamiento |
+| NumPy | `>=1.26.0` | Arreglos de imágenes y probabilidades |
+| Pillow | `>=10.0.0` | Lectura, conversión RGB y redimensionamiento de imágenes |
+| Matplotlib | `>=3.8.0` | Gráficas de error y precisión por época |
+| scikit-learn | `>=1.4.0` | Reporte de clasificación y matriz de confusión |
+| Flask | `>=3.0.0` | Servidor web y ruta `/predict` |
+| certifi | `>=2024.2.2` | Certificados TLS para las conexiones HTTPS de Python |
 
-El conjunto procesado actual usa imágenes de `260 × 260` y mantiene las clases separadas en `train`, `val` y `test`. Las fuentes se agrupan antes de dividir para evitar que fotogramas del mismo video aparezcan en más de un conjunto.
+## 3.3 Descripción del modelo CNN
 
-| División | Crosswalk | Normal | Luz roja | STOP | Total |
+### Datos de entrenamiento y prueba
+
+El conjunto procesado contiene imágenes RGB redimensionadas a `260 × 260` y separadas por clase y partición:
+
+| Partición | Paso peatonal | Normal | Semáforo rojo | STOP | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `train` | 331 | 340 | 267 | 364 | 1,302 |
-| `val` | 41 | 69 | 24 | 69 | 203 |
-| `test` | 40 | 69 | 25 | 69 | 203 |
+| Entrenamiento | 331 | 340 | 267 | 364 | 1,302 |
+| Validación | 41 | 69 | 24 | 69 | 203 |
+| Prueba interna | 40 | 69 | 25 | 69 | 203 |
 
-Las fotos y videos originales se mantienen localmente en `data/raw/`; las imágenes preparadas están en `data/processed/{train,val,test}/{clase}/`. El contenido de `data/` no se sube a Git porque incluye alrededor de 19 GB de datos fuente. La organización y el flujo están descritos en [docs/data_layout.md](docs/data_layout.md).
+Las imágenes de `test` no se usan para actualizar los pesos. La evaluación adicional de 12 imágenes externas obtuvo 12/12 etiquetas correctas; ese grupo se utilizó para calibrar el modelo, por lo que no se presenta como una prueba independiente.
 
-## Preparación y entrenamiento
+### Diseño y creación de la CNN
 
-Ejecuta desde la raíz del proyecto, con las dependencias de `requirements.txt` instaladas:
+El modelo final combina dos ramas convolucionales preentrenadas en ImageNet: EfficientNetV2B2 procesa la imagen a `260 × 260` y MobileNetV2 la procesa a `224 × 224`. Cada rama produce cuatro probabilidades; una capa de promedio genera la predicción final. El diagrama de capas está en [docs/diagrama_cnn.png](docs/diagrama_cnn.png).
 
-```powershell
-python scripts/extract_crosswalk_events.py
-python scripts/prepare_data.py
-python scripts/run_training.py
-python scripts/build_ensemble.py
+El notebook principal, [train_cnn.ipynb](train_cnn.ipynb), carga las particiones, crea las dos ramas, aplica aumento de datos, entrena con pesos por clase y detiene cada fase si la pérdida de validación deja de mejorar. Se usan hasta 8 épocas para entrenar cada cabeza y hasta 8 épocas de ajuste fino, con EarlyStopping.
+
+### Gráficas y evaluación
+
+El notebook genera gráficas de pérdida y precisión por época en `docs/images/`, además del reporte y la matriz de confusión del conjunto de prueba. Las gráficas actuales se incluyen aquí:
+
+![Pérdida por época](docs/images/training_loss.png)
+
+![Precisión por época](docs/images/training_accuracy.png)
+
+![Matriz de confusión](docs/images/confusion_matrix.png)
+
+### Importación y exportación del modelo
+
+El notebook exporta el modelo completo en formato Keras `.keras` a `models/traffic_cnn.keras`. La aplicación carga ese único archivo al iniciar:
+
+```python
+def cargar_modelo(ruta_modelo):
+    return tf.keras.models.load_model(ruta_modelo)
 ```
 
-`run_training.py` entrena la rama EfficientNetV2B2 y guarda su checkpoint en `models/traffic_cnn_effv2_11of15.keras`. `build_ensemble.py` la combina con el checkpoint MobileNetV2 incluido y genera `models/traffic_cnn.keras`, el modelo que usa la aplicación. El conjunto procesado se regenera desde las fuentes locales de `data/raw/`.
+### Funcionamiento de la aplicación
 
-Para iniciar la aplicación:
-
-```powershell
-python app.py
+```mermaid
+flowchart LR
+    A[Usuario carga imagen] --> B[Flask recibe archivo]
+    B --> C[Validación y conversión a RGB]
+    C --> D[Redimensionamiento a 260 × 260]
+    D --> E[Modelo CNN]
+    E --> F[Probabilidades por clase]
+    F --> G[Resultado y confianza en navegador]
 ```
 
-El notebook [notebooks/prototipo_cnn_inicial.ipynb](notebooks/prototipo_cnn_inicial.ipynb) se conserva como prototipo didáctico; no reemplaza el flujo de entrenamiento actual.
+La predicción que utiliza la ruta web realiza estos pasos:
 
-## Estructura principal
-
-```text
-app.py
-scripts/
-  extract_crosswalk_events.py
-  prepare_data.py
-  run_training.py
-  build_ensemble.py
-  eval_external.py
-models/
-  traffic_cnn.keras
-  traffic_cnn_effv2_11of15.keras
-  traffic_cnn_event_v7_redweight.keras
-data/
-  raw/          # fuentes locales, excluidas de Git
-  derived/      # fotogramas de eventos extraídos
-  processed/    # train, val y test
-docs/
-  data_layout.md
-  images/
-notebooks/
+```python
+def predecir_imagen(modelo, imagen):
+    imagen = imagen.convert("RGB").resize((260, 260))
+    lote = np.expand_dims(np.asarray(imagen, dtype=np.float32), axis=0)
+    probabilidades = modelo.predict(lote, verbose=0)[0]
+    indice = int(np.argmax(probabilidades))
+    return CLASS_NAMES[indice], probabilidades
 ```
+
+Para ejecutar la aplicación, instala `requirements.txt` y ejecuta `app.py` desde la raíz del proyecto. La interfaz queda disponible en `http://127.0.0.1:5050`.
