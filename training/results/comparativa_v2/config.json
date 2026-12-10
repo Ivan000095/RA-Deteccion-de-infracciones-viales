@@ -1,0 +1,16 @@
+{
+  "dataset": "dataset_experimental_20261210_090657.zip",
+  "classes": [
+    "crosswalk_violation",
+    "normal",
+    "red_light_violation",
+    "stop_violation"
+  ],
+  "batch": 16,
+  "epochs_head": 12,
+  "epochs_fine": 8,
+  "patience": 3,
+  "seed": 42,
+  "tensorflow": "2.21.0",
+  "python": "3.13.18"
+}

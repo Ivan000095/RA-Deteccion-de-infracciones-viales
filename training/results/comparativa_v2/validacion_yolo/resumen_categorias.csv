@@ -1,0 +1,13 @@
+﻿modelo,categoria,total,aciertos_cnn,aciertos_filtrados,errores_filtrados,abstenciones,cobertura,concordancia_total,concordancia_aceptadas,normales_total,falsas_alertas_antes,falsas_alertas_despues,normales_abstencion,normales_correctas
+MobileNetV2,crosswalk_violation,5,5,5,0,0,1.0,1.0,1.0,0,0,0,0,0
+MobileNetV2,normal,5,1,0,1,4,0.2,0.0,0.0,5,4,1,4,0
+MobileNetV2,red_light_violation,5,3,2,2,1,0.8,0.4,0.5,0,0,0,0,0
+MobileNetV2,stop_violation,5,3,2,2,1,0.8,0.4,0.5,0,0,0,0,0
+EfficientNetV2B2,crosswalk_violation,5,5,5,0,0,1.0,1.0,1.0,0,0,0,0,0
+EfficientNetV2B2,normal,5,0,0,4,1,0.8,0.0,0.0,5,5,4,1,0
+EfficientNetV2B2,red_light_violation,5,4,3,1,1,0.8,0.6,0.75,0,0,0,0,0
+EfficientNetV2B2,stop_violation,5,2,2,0,3,0.4,0.4,1.0,0,0,0,0,0
+Ensamble,crosswalk_violation,5,5,5,0,0,1.0,1.0,1.0,0,0,0,0,0
+Ensamble,normal,5,0,0,3,2,0.6,0.0,0.0,5,5,3,2,0
+Ensamble,red_light_violation,5,4,3,1,1,0.8,0.6,0.75,0,0,0,0,0
+Ensamble,stop_violation,5,4,1,1,3,0.4,0.2,0.5,0,0,0,0,0
