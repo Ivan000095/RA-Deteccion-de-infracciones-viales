@@ -7,6 +7,8 @@ import base64
 from flask import Blueprint, jsonify, redirect, request, url_for
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 
+from traffic_lights import estimate_light_state, STATE_COLORS
+
 traffic_bp = Blueprint("traffic", __name__)
 ROOT = Path(__file__).resolve().parent
 WEIGHTS = ROOT / "models" / "yolo11n.pt"
@@ -46,6 +48,10 @@ def detect_objects(image):
                 detections.append({"class": name, "label": ROAD_CLASSES[name],
                                    "confidence": round(float(box.conf.item()) * 100, 2),
                                    "box": [round(float(v)) for v in box.xyxy[0].tolist()]})
+        # El color se estima antes de dibujar las cajas, sobre la imagen sin anotaciones.
+        for item in detections:
+            if item["class"] == "traffic light":
+                item["light"] = estimate_light_state(image, item["box"])
         return detections
 
 
@@ -66,8 +72,13 @@ def annotate(image, detections):
         if x2 <= x1 or y2 <= y1:
             continue
         color = "#38bdf8" if item["class"] not in ("stop sign", "traffic light") else "#facc15"
+        light = item.get("light")
+        if light:
+            color = STATE_COLORS.get(light["state"], STATE_COLORS["unknown"])
         draw.rectangle((x1, y1, x2, y2), outline=color, width=scale + 1)
         text = f'{item["label"]} {item["confidence"]:.1f}%'
+        if light:
+            text = f'{item["label"]}: {light["label"]} ({item["confidence"]:.1f}%)'
         left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
         tw, th = right-left+8, bottom-top+8
         tx = min(x1, max(0, output.width-tw))

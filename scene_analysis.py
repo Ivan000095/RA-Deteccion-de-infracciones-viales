@@ -14,6 +14,9 @@ def summarize(cnn, detections):
         "vehicles": vehicles, "pedestrians": counts["person"],
         "stop_signs": counts["stop sign"], "traffic_lights": counts["traffic light"],
     }
+    lights = Counter(d.get("light", {}).get("state", "unknown")
+                     for d in detections if d["class"] == "traffic light")
+    context["light_states"] = {k: lights[k] for k in ("red", "yellow", "green", "unknown")}
     confidence = cnn["confidence"]
     margin = cnn["margin"]
     candidate = cnn["class"]
@@ -37,8 +40,14 @@ def summarize(cnn, detections):
         evidence = ("YOLO localizó una señal de alto. No sabemos si el vehículo se detuvo."
                     if counts["stop sign"] else "YOLO no localizó una señal de alto; podría estar fuera de vista o no haberse detectado.")
     elif candidate == "red_light_violation":
-        evidence = ("YOLO localizó un semáforo. Su color, carril y cruce aún no se verifican."
-                    if counts["traffic light"] else "YOLO no localizó un semáforo; esto no demuestra que no exista.")
+        if lights["red"]:
+            evidence = "Se estimó una luz roja. Coincide con la categoría sugerida por la CNN, pero no verifica el carril ni el cruce del vehículo."
+        elif lights["green"] or lights["yellow"]:
+            evidence = "Se estimaron luces verdes o amarillas, no una roja. La predicción de la CNN no tiene apoyo visual rojo en esta imagen; puede haber semáforos fuera de vista."
+        elif counts["traffic light"]:
+            evidence = "YOLO localizó un semáforo, pero no se determinó su color. Falta verificar carril y movimiento."
+        else:
+            evidence = "YOLO no localizó un semáforo; esto no demuestra que no exista."
     elif candidate == "crosswalk_violation":
         evidence = "El detector actual no reconoce el paso peatonal como clase; aún no puede comprobar su ocupación."
     else:
