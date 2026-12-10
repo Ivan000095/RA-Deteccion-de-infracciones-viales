@@ -11,3 +11,8 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+
+# Pesos descargados y resultados locales de YOLO
+*.pt
+runs/
+.venv-yolo/
