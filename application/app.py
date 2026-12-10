@@ -13,7 +13,11 @@ from scene_analysis import summarize
 
 app = Flask(__name__)
 
-MODEL_NAME = os.environ.get("TRAFFIC_CNN_FILE", "traffic_cnn.keras")
+# Modelo predeterminado seleccionado por su rendimiento.
+MODEL_NAME = os.environ.get(
+    "TRAFFIC_CNN_FILE",
+    "traffic_mobilenetv2.keras"
+)
 if Path(MODEL_NAME).name != MODEL_NAME or not MODEL_NAME.endswith(".keras"):
     raise ValueError("TRAFFIC_CNN_FILE debe indicar un archivo .keras dentro de models/.")
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / MODEL_NAME
