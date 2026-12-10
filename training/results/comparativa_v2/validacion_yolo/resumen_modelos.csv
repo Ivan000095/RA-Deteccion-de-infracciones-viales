@@ -1,0 +1,4 @@
+﻿modelo,total,aciertos_cnn,aciertos_filtrados,errores_filtrados,abstenciones,cobertura,concordancia_total,concordancia_aceptadas,normales_total,falsas_alertas_antes,falsas_alertas_despues,normales_abstencion,normales_correctas
+MobileNetV2,20,12,9,5,6,0.7,0.45,0.6429,5,4,1,4,0
+EfficientNetV2B2,20,11,10,5,5,0.75,0.5,0.6667,5,5,4,1,0
+Ensamble,20,13,9,5,6,0.7,0.45,0.6429,5,5,3,2,0

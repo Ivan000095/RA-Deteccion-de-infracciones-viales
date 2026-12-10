@@ -1,0 +1,4 @@
+split,crosswalk_violation,normal,red_light_violation,stop_violation
+train,314,427,40,116
+val,62,107,9,24
+test,60,88,9,22

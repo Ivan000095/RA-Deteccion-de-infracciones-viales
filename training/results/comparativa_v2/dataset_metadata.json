@@ -1,0 +1,25 @@
+{
+  "experimental": true,
+  "labels_provisional": 1278,
+  "counts": {
+    "train": {
+      "crosswalk_violation": 314,
+      "normal": 427,
+      "red_light_violation": 40,
+      "stop_violation": 116
+    },
+    "val": {
+      "crosswalk_violation": 62,
+      "normal": 107,
+      "red_light_violation": 9,
+      "stop_violation": 24
+    },
+    "test": {
+      "crosswalk_violation": 60,
+      "normal": 88,
+      "red_light_violation": 9,
+      "stop_violation": 22
+    }
+  },
+  "limitations": "No independencia de camaras garantizada para fuentes sin ID de escena; pHash no detecta todos los duplicados; etiquetas provisionales no verifican infracciones."
+}

@@ -1,0 +1,13 @@
+﻿modelo,estrategia,total,aciertos,errores,abstenciones,cobertura,concordancia_total,concordancia_aceptadas,falsas_alertas_normal,normales_correctas
+MobileNetV2,prediccion,20,12,8,0,1.0,0.6,0.6,4,1
+MobileNetV2,solo_umbral,20,11,5,4,0.8,0.55,0.6875,1,0
+MobileNetV2,filtro_previo,20,9,5,6,0.7,0.45,0.6429,1,0
+MobileNetV2,filtro_color,20,9,5,6,0.7,0.45,0.6429,1,0
+EfficientNetV2B2,prediccion,20,11,9,0,1.0,0.55,0.55,5,0
+EfficientNetV2B2,solo_umbral,20,11,6,3,0.85,0.55,0.6471,4,0
+EfficientNetV2B2,filtro_previo,20,10,5,5,0.75,0.5,0.6667,4,0
+EfficientNetV2B2,filtro_color,20,9,4,7,0.65,0.45,0.6923,3,0
+Ensamble,prediccion,20,13,7,0,1.0,0.65,0.65,5,0
+Ensamble,solo_umbral,20,11,5,4,0.8,0.55,0.6875,3,0
+Ensamble,filtro_previo,20,9,5,6,0.7,0.45,0.6429,3,0
+Ensamble,filtro_color,20,8,4,8,0.6,0.4,0.6667,2,0
