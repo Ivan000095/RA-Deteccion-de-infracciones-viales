@@ -31,41 +31,40 @@ HTML, CSS y JavaScript implementan la interfaz sin frameworks adicionales.
 
 ## 3.3 Modelo CNN y funcionamiento
 
-### Datos y entrenamiento: versión original
+### Datos y entrenamiento: versión 2
 
-Las cantidades siguientes proceden del README original del proyecto y son una referencia histórica; no se verificó de nuevo el dataset, que no estaba incluido en el ZIP revisado. Deben sustituirse por los resultados reales de la versión final de entrenamiento de Montiel si se utiliza su modelo.
+El conjunto experimental contiene 1,278 imágenes con etiquetas provisionales, después de revisar duplicados, conflictos de categoría y posibles coincidencias con fotografías externas. Se utilizaron pesos de clase para compensar el desequilibrio. Los detalles de procedencia, preparación y limitaciones están en [docs/entrenamiento_cnn_v2.md](docs/entrenamiento_cnn_v2.md).
 
 | Partición | Paso peatonal | Normal | Semáforo rojo | Alto | Total |
 |---|---:|---:|---:|---:|---:|
-| Entrenamiento | 331 | 340 | 267 | 364 | 1302 |
-| Validación | 41 | 69 | 24 | 69 | 203 |
-| Prueba interna | 40 | 69 | 25 | 69 | 203 |
-| Total | 412 | 478 | 316 | 502 | 1708 |
+| Entrenamiento | 314 | 427 | 40 | 116 | 897 |
+| Validación | 62 | 107 | 9 | 24 | 202 |
+| Prueba interna | 60 | 88 | 9 | 22 | 179 |
+| Total | 436 | 622 | 58 | 162 | 1278 |
 
-El notebook original define hasta 8 épocas de entrenamiento de cada cabeza y hasta 8 de ajuste fino por rama, con EarlyStopping. Estos son máximos configurados, no un registro de las épocas efectivamente ejecutadas. El grupo externo de 12 imágenes mencionado en el README anterior se usó para calibración y no constituye una prueba independiente. La versión final debe incluir imágenes de prueba diferentes, métricas verificadas, historial de entrenamiento y gráficas de pérdida frente a épocas.
+Se entrenaron MobileNetV2 (20 épocas: 12 de cabecera y 8 de ajuste fino) y EfficientNetV2B2 (18 épocas: 12 de cabecera y 6 de ajuste fino) mediante transferencia de aprendizaje, Adam, batch de 16 y sparse categorical crossentropy. El ensamble no requiere entrenamiento adicional. El notebook actualizado es [training/train_cnn_v2.ipynb](training/train_cnn_v2.ipynb); las gráficas, matrices y métricas reportadas se conservan en `training/results/comparativa_v2/`. El dataset se conserva fuera de Git y debe facilitarse por separado según permisos y licencias.
 
-### Diseño del modelo original
+### Arquitectura y comparación de clasificadores
 
-La CNN original combina EfficientNetV2B2 (entrada 260 x 260) y MobileNetV2 (224 x 224 dentro del ensamble), ambas con pesos iniciales de ImageNet y cabezas de clasificación de cuatro clases. Cada rama incluye aumento de datos, extracción de características convolucionales, pooling, capas densas, Dropout y salida Softmax. `Average` promedia las cuatro probabilidades de ambas ramas.
+Ambas redes reciben una imagen RGB de 260 × 260 × 3 en float32, rango 0–255. MobileNetV2 redimensiona internamente a 224 × 224 y escala a [-1, 1]; EfficientNetV2B2 usa su preprocesamiento incorporado. Cada rama utiliza GlobalAveragePooling2D, Dropout 0.30 y Dense con cuatro salidas softmax. El ensamble promedia las probabilidades clase por clase con pesos 50/50.
+
+| Modelo v2 | Exactitud interna (179 imágenes) | F1 macro | Exactitud externa histórica (20 imágenes) | Tamaño (MiB) |
+|---|---:|---:|---:|---:|
+| MobileNetV2 | 97.21 % (174/179) | 0.913928 | 60 % (12/20) | 9.19 |
+| EfficientNetV2B2 | 93.30 % (167/179) | 0.869540 | 55 % (11/20) | 34.64 |
+| Ensamble | 94.97 % (170/179) | 0.892882 | 65 % (13/20) | 43.84 |
+
+Se seleccionó **MobileNetV2 como clasificador predeterminado** por su menor latencia y tamaño, y por sus resultados internos. Se conserva EfficientNetV2B2 y el ensamble como alternativas. La evaluación externa histórica no es ciega; tampoco permite atribuir la exactitud interna al sistema híbrido ni garantizar generalización. Se requiere una evaluación independiente con etiquetas verificadas.
 
 ```mermaid
 flowchart TD
-    A[Imagen RGB 260 x 260] --> B[EfficientNetV2B2]
-    A --> C[Redimensionar a 224 x 224]
-    C --> D[MobileNetV2]
-    B --> E[Pooling, capas densas y Softmax]
-    D --> F[Pooling, capas densas y Softmax]
-    E --> G[Average: cuatro probabilidades]
-    F --> G
+    A[Imagen RGB 260 x 260] --> B[MobileNetV2: redimensionar a 224 x 224]
+    B --> C[Extracción convolucional de características]
+    C --> D[GlobalAveragePooling2D y Dropout]
+    D --> E[Dense Softmax: cuatro probabilidades]
 ```
 
-Diagrama original: [docs/diagrama_cnn.png](docs/diagrama_cnn.png). El diagrama de una CNN base anterior no debe confundirse con el ensamble exportado. Las gráficas existentes en `docs/images/` son evidencias previas y deben cotejarse con el modelo y el historial correspondientes antes de la entrega:
-
-- [Pérdida](docs/images/training_loss.png)
-- [Exactitud](docs/images/training_accuracy.png)
-- [Matriz de confusión](docs/images/confusion_matrix.png)
-
-El notebook de entrenamiento es `train_cnn.ipynb` (debe quedar en `training/` al cerrar la integración). En él, `crear_rama_efficientnet()` y `crear_rama_mobilenet()` construyen las ramas, `entrenar_rama()` usa `model.fit()`, `crear_ensamble()` promedia las salidas y `exportar_modelo()` guarda el archivo `.keras`. La versión original define `guardar_graficas()`; el notebook final debe ejecutarla y guardar la evaluación correspondiente.
+El archivo `traffic_cnn.keras` conserva el ensamble histórico original. Los nuevos archivos son `traffic_mobilenetv2.keras`, `traffic_efficientnetv2b2.keras` y `traffic_cnn_v2.keras`. El entrenamiento y las gráficas originales no corresponden a las métricas v2.
 
 ### Importación y análisis
 
@@ -106,7 +105,7 @@ road_evidence = any(d["class"] != "person" for d in detections)
 
 # Si road_evidence es False, se omite la CNN.
 
-# Cuando se acepta la escena, se ejecuta la CNN original.
+# Cuando se acepta la escena, se ejecuta la CNN seleccionada.
 preds = model.predict(arr, verbose=0)[0]
 top_idx = int(np.argmax(preds))
 
@@ -115,11 +114,11 @@ assessment = summarize(cnn, detections)
 annotated = annotate(image, detections)
 ```
 
-Cuando YOLO no detecta vehículos ni señales (incluidos semáforos), se omite la CNN y se informa evidencia insuficiente, sin probabilidades inventadas. Se retira el prefiltro auxiliar MobileNetV2 de ImageNet; el MobileNetV2 entrenado del ensamble permanece intacto. Este filtro puede omitir escenas válidas si YOLO no detecta sus elementos. La CNN analiza la imagen original, no los recuadros dibujados.
+Cuando YOLO no detecta vehículos ni señales (incluidos semáforos), se omite la CNN y se informa evidencia insuficiente, sin probabilidades inventadas. Se retira el prefiltro auxiliar MobileNetV2 de ImageNet; MobileNetV2 entrenado se utiliza como clasificador predeterminado y también forma parte del ensamble v2. Este filtro puede omitir escenas válidas si YOLO no detecta sus elementos. La CNN analiza la imagen original, no los recuadros dibujados.
 
 ### Rendimiento y limitaciones
 
-En la laptop de prueba, con i5-12450H y ejecución CPU, la mediana de Keras predict fue aproximadamente 10.6–11.2 s por imagen en varios ensayos; YOLO con modelos en memoria tardó alrededor de 0.06–0.09 s en la fotografía de diagnóstico. Estos son tiempos observados, no garantías de rendimiento. La conversión experimental a TensorFlow Lite no se completó y no es parte de esta versión. Las métricas finales de clasificación y el rendimiento del nuevo modelo están pendientes de la evaluación del entrenamiento de Montiel.
+En las pruebas de Montiel, los tiempos medios de inferencia en CPU con `predict()` fueron 0.997 s para MobileNetV2, 5.786 s para EfficientNetV2B2 y 6.570 s para el ensamble v2. No incluyen YOLO, lectura de imágenes, Flask ni interfaz. En la laptop i5-12450H del desarrollo de la aplicación se observaron tiempos totales de 5.478 y 10.656 s con MobileNetV2, frente a 35.223 y 35.202 s con el ensamble v2 para las mismas dos fotografías. No son garantías de rendimiento. La carga inicial puede incrementar la latencia. Las pruebas externas muestran errores incluso con alta confianza; las reglas contextuales ayudan a expresar incertidumbre, pero no demuestran el comportamiento de los vehículos ni sustituyen una evaluación independiente.
 
 ## 3.4 Instalación y uso
 
@@ -130,7 +129,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Coloca `traffic_cnn.keras` y `yolo11n.pt` dentro de `models/`. Si falta YOLO, se puede obtener con Ultralytics (requiere internet):
+Comprueba que `models/traffic_mobilenetv2.keras` esté disponible y coloca `yolo11n.pt` dentro de `models/`. Los demás clasificadores se conservan como alternativas. Si falta YOLO, se puede obtener con Ultralytics (requiere internet):
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from ultralytics import YOLO; YOLO('yolo11n.pt')"
@@ -145,14 +144,14 @@ Iniciar la aplicación:
 
 Abrir http://127.0.0.1:5051, seleccionar una foto JPEG, PNG o WebP y pulsar **Analizar Imagen**. Revisar las probabilidades, objetos, estados de semáforos y observaciones. La primera imagen puede tardar más por la carga de modelos.
 
-Para probar un modelo de Montiel sin reemplazar el original, verificar primero que conserva la entrada RGB float32 0–255 y las cuatro clases en el orden indicado. Guardarlo como `models/traffic_cnn_v2.keras` y ejecutar:
+Para probar el ensamble v2 como alternativa a MobileNetV2, ejecutar:
 
 ```powershell
 $env:TRAFFIC_CNN_FILE = "traffic_cnn_v2.keras"
 .\.venv\Scripts\python.exe .\application\app.py
 ```
 
-Para regresar al modelo anterior, retirar la variable `TRAFFIC_CNN_FILE` y reiniciar Flask. No se modifica ningún peso al seleccionar un modelo.
+Para regresar a MobileNetV2, retirar la variable `TRAFFIC_CNN_FILE` (`Remove-Item Env:TRAFFIC_CNN_FILE -ErrorAction SilentlyContinue`) y reiniciar Flask. No se modifica ningún peso al seleccionar un modelo.
 
 Pruebas de la aplicación (las pruebas de integración simulan los modelos; no miden exactitud de IA):
 
@@ -162,6 +161,6 @@ Push-Location application
 Pop-Location
 ```
 
-### Pendientes de la entrega académica
+### Consideraciones para la entrega académica
 
-Integrar el entrenamiento final sin sobrescribir el modelo original; registrar versiones exactas, número real de imágenes y épocas, gráficas, métricas independientes y diagrama correspondiente; incluir dataset o entregarlo aparte según tamaño y licencia; separar el notebook en `training/` cuando se fusionen las ramas y actualizar sus rutas; preparar presentación PDF coherente con la versión que se entregue. No presentar los datos históricos como resultados del nuevo modelo.
+La documentación detallada, las métricas y el procedimiento de reproducción del entrenamiento están en [docs/entrenamiento_cnn_v2.md](docs/entrenamiento_cnn_v2.md). Para cerrar la entrega se requiere completar la evaluación independiente con fotografías nuevas y etiquetas verificadas, registrar las versiones exactas del entorno y presentar las gráficas correspondientes al entrenamiento v2. El prototipo no confirma infracciones ni sustituye una revisión humana.
